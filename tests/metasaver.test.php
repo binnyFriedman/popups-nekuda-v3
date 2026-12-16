@@ -18,6 +18,14 @@ function wp_kses_post(string $content): string {
     return strip_tags($content, '<p><a><strong><em><img><br><ul><ol><li><h1><h2><h3><h4><h5><h6><blockquote><span><div>');
 }
 
+function wp_unslash($value) {
+    if (is_array($value)) {
+        return array_map('wp_unslash', $value);
+    }
+
+    return is_string($value) ? stripslashes($value) : $value;
+}
+
 require_once __DIR__ . '/utils.php';
 require_once __DIR__ . '/../includes/class-displayrules.php';
 require_once __DIR__ . '/../includes/Admin/class-metasaver.php';
@@ -147,6 +155,9 @@ describe('sanitizeSlides', function () {
 
         t('anchor tags preserved', fn () =>
             MetaSaver::sanitizeSlides(['<a href="http://example.com">Link</a>']) === ['<a href="http://example.com">Link</a>']);
+
+        t('slashed attribute quotes stay quotes', fn () =>
+            MetaSaver::sanitizeSlides(['<a href=\"https://example.com\" class=\"btn\"><img src=\"photo.jpg\" alt=\"\"></a>']) === ['<a href="https://example.com" class="btn"><img src="photo.jpg" alt=""></a>']);
 
         t('strong tags preserved', fn () =>
             MetaSaver::sanitizeSlides(['<strong>Bold</strong>']) === ['<strong>Bold</strong>']);
