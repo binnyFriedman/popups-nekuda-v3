@@ -92,15 +92,17 @@ class MetaSaver {
     }
 
     private static function saveSlides(int $post_id): void {
-        $slides_desktop = self::sanitizeSlides($_POST['_popup_slides_desktop'] ?? []);
+        $slides_desktop = wp_slash(self::sanitizeSlides($_POST['_popup_slides_desktop'] ?? []));
         Fields::save($post_id, '_popup_slides_desktop', $slides_desktop);
 
-        $slides_mobile = self::sanitizeSlides($_POST['_popup_slides_mobile'] ?? []);
+        $slides_mobile = wp_slash(self::sanitizeSlides($_POST['_popup_slides_mobile'] ?? []));
         Fields::save($post_id, '_popup_slides_mobile', $slides_mobile);
     }
 
     /**
-     * Sanitize slides array - removes non-string values, empty strings, and whitespace-only slides
+     * Sanitize slides array - removes non-string values, empty strings, and whitespace-only slides.
+     * WordPress slash-escapes $_POST. wp_kses() must see the real quotes, so each slide is
+     * unslashed first. saveSlides() slashes the result again because update_post_meta() unslashes.
      * Made public for unit testing
      *
      * @param mixed $slides Input slides array
@@ -116,7 +118,7 @@ class MetaSaver {
             if (!is_string($content)) {
                 continue;
             }
-            $clean = wp_kses_post($content);
+            $clean = wp_kses_post(wp_unslash($content));
             if (!empty(trim($clean))) {
                 $sanitized[] = $clean;
             }
